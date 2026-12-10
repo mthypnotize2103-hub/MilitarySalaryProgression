@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคำนวณและเปรียบเทียบอัตราเงินเดือนข้าราชการทหาร กระทรวงกลาโหม</title>
+    <!-- Google Fonts: Sarabun & Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        display: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#173763',
+                            900: '#0F294A',
+                            950: '#091A30',
+                        },
+                        gold: {
+                            400: '#d8b03c',
+                            500: '#C59B27',
+                            600: '#a6801b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #F1F5F9;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Prompt', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Print Styling - Fit A4 Paper */
+        @page {
+            size: A4 portrait;
+            margin: 10mm 11mm;
+        }
+        @media print {
+            html, body {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background-color: #ffffff !important;
+                font-size: 10.5px !important;
+                line-height: 1.35 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl {
+                box-shadow: none !important;
+            }
+            .border {
+                border-color: #cbd5e1 !important;
+            }
+            main {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #print-report-header {
+                padding: 0 0 6px 0 !important;
+                margin-bottom: 8px !important;
+            }
+            #print-kpi-cards {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 8px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            #tab-calculator {
+                display: block !important;
+                width: 100% !important;
+            }
+            #tab-calculator > * + * {
+                margin-top: 8px !important;
+            }
+            /* Hide redundant screen KPI cards since #print-summary-details displays complete summary */
+            #tab-calculator > section:nth-of-type(2) {
+                display: none !important;
+            }
+            #tab-calculator > div.grid {
+                display: block !important;
+                width: 100% !important;
+            }
+            #tab-calculator > div.grid > section {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin-bottom: 8px !important;
+                border-radius: 8px !important;
+            }
+            #tab-calculator > div.grid > section > div:first-child {
+                padding: 6px 10px !important;
+            }
+            #tab-calculator > div.grid > section h3 {
+                font-size: 11.5px !important;
+            }
+            #tab-reference {
+                display: none !important;
+            }
+            .overflow-x-auto {
+                overflow: visible !important;
+                width: 100% !important;
+            }
+            #tab-calculator table {
+                width: 100% !important;
+                table-layout: auto !important;
+                border-collapse: collapse !important;
+                font-size: 9px !important;
+            }
+            #tab-calculator table thead {
+                display: table-header-group !important;
+            }
+            #tab-calculator table th {
+                padding: 4px 4px !important;
+                font-size: 9px !important;
+                white-space: nowrap !important;
+            }
+            #tab-calculator table td {
+                padding: 3.5px 4px !important;
+                font-size: 9px !important;
+                white-space: normal !important;
+            }
+            #tab-calculator table td:nth-child(1),
+            #tab-calculator table td:nth-child(4),
+            #tab-calculator table td:nth-child(5),
+            #tab-calculator table td:nth-child(6),
+            #tab-calculator table td:nth-child(7),
+            #tab-calculator table td:nth-child(8),
+            #tab-calculator table td:nth-child(9) {
+                white-space: nowrap !important;
+            }
+            #progression-tbody tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-navy-900 text-white border-b-4 border-gold-500 shadow-lg sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-950 shadow-md shrink-0">
+                        <i data-lucide="shield-check" class="w-7 h-7 stroke-[2.2]"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider bg-navy-800 text-gold-400 px-2.5 py-0.5 rounded-full border border-gold-500/30">
+                                MSP & PRC
+                            </span>
+                            <span class="text-xs text-slate-300 hidden sm:inline">บัญชี (พ.1 – น.9)</span>
+                        </div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white mt-0.5">
+                            ระบบคำนวณและเปรียบเทียบอัตราเงินเดือนข้าราชการทหาร
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-300">
+                            Military Salary Progression & Pre-Retirement Calculator (คาดการณ์ห้วงสุดท้ายก่อนออกจากราชการ)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <div class="flex bg-navy-950/70 p-1 rounded-xl border border-white/10 self-start md:self-auto">
+                    <button id="btn-tab-calc" onclick="switchTab('calculator')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow-sm">
+                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                        <span>คำนวณเปรียบเทียบเงินเดือนในอนาคต</span>
+                    </button>
+                    <button id="btn-tab-ref" onclick="switchTab('reference')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-slate-300 hover:text-white">
+                        <i data-lucide="table" class="w-4 h-4"></i>
+                        <span>ตารางบัญชีเงินเดือน</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Print Header (Visible only when printing) -->
+    <div id="print-report-header" class="hidden print-only border-b-2 border-navy-900 pb-2 mb-3">
+        <div class="flex items-start justify-between gap-4 border-b border-slate-300 pb-2 mb-2.5">
+            <div>
+                <div class="text-[10px] font-bold text-navy-800 uppercase tracking-wider">กระทรวงกลาโหม • บัญชี (พ.1 – น.9)</div>
+                <h1 class="text-base font-bold text-navy-900 leading-tight">รายงานผลการคำนวณและคาดการณ์อัตราเงินเดือนข้าราชการทหาร</h1>
+                <p class="text-[10px] text-slate-600">อ้างอิงบัญชีเงินเดือนข้าราชการทหาร ทหารกองประจำการ และนักเรียนสังกัดกระทรวงกลาโหม (ขั้น 1 - 59)</p>
+            </div>
+            <div class="text-right text-[10px] text-slate-500 shrink-0">
+                <div>วันที่ออกรายงาน</div>
+                <div id="print-generated-date" class="font-bold text-navy-900"></div>
+            </div>
+        </div>
+        <div id="print-summary-details" class="space-y-2">
+            <!-- Populated dynamically by printReport() -->
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- TAB 1: CALCULATOR VIEW -->
+        <div id="tab-calculator" class="space-y-6">
+
+            <!-- Input Form Card -->
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden no-print">
+                <div class="bg-gradient-to-r from-navy-900 to-navy-800 px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 text-white">
+                        <i data-lucide="sliders-horizontal" class="w-5 h-5 text-gold-400"></i>
+                        <h2 class="text-base sm:text-lg font-semibold">กำหนดข้อมูลพื้นฐานเพื่อคำนวณการเลื่อนขั้น</h2>
+                    </div>
+                    <button type="button" onclick="resetForm()" class="text-xs text-slate-200 hover:text-gold-400 flex items-center gap-1 bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-lg transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>รีเซ็ตค่าเริ่มต้น</span>
+                    </button>
+                </div>
+
+                <div class="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Part 1: ห้วงเงินเดือน (ปัจจุบัน) -->
+                    <div class="bg-slate-50/80 p-5 rounded-xl border border-slate-200/80 flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex items-center gap-2 text-navy-900 font-display font-semibold text-base mb-3">
+                                <span class="w-6 h-6 rounded-full bg-navy-900 text-gold-400 text-xs flex items-center justify-center font-bold">1</span>
+                                <span>ห้วงเงินเดือน (ปัจจุบัน)</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">รอบการปรับเงินเดือน</label>
+                                    <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl border border-slate-300">
+                                        <button type="button" id="btn-period-apr" onclick="setPeriod('04')" class="py-2 px-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100">
+                                            1 เม.ย.
+                                        </button>
+                                        <button type="button" id="btn-period-oct" onclick="setPeriod('10')" class="py-2 px-2 rounded-lg text-sm font-semibold transition-all bg-navy-900 text-white shadow-sm">
+                                            1 ต.ค.
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="input-current-year" class="block text-xs font-semibold text-slate-600 mb-1.5">ปี พ.ศ.</label>
+                                    <input type="number" id="input-current-year" value="2569" min="2550" max="2650" oninput="onCurrentPeriodChange()"
+                                        class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-base font-bold text-navy-900 focus:ring-2 focus:ring-gold-500 focus:border-gold-500 outline-none text-center">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-navy-900/15 rounded-xl p-3 flex items-center gap-2.5">
+                            <i data-lucide="calendar-range" class="w-5 h-5 text-gold-600 shrink-0"></i>
+                            <div>
+                                <div class="text-[11px] text-slate-500 font-medium">ช่วงเวลาที่มีผลบังคับใช้ปัจจุบัน</div>
+                                <div id="badge-effective-range" class="text-sm font-bold text-navy-900">1 ต.ค. 69 - 31 มี.ค. 70</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Part 2: ระดับและขั้นเงินเดือน (ปัจจุบัน) -->
+                    <div class="bg-slate-50/80 p-5 rounded-xl border border-slate-200/80 flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex items-center gap-2 text-navy-900 font-display font-semibold text-base mb-3">
+                                <span class="w-6 h-6 rounded-full bg-navy-900 text-gold-400 text-xs flex items-center justify-center font-bold">2</span>
+                                <span>ระดับและขั้นเงินเดือน (ปัจจุบัน)</span>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <div class="col-span-1">
+                                    <label for="select-level" class="block text-xs font-semibold text-slate-600 mb-1.5">ระดับ</label>
+                                    <select id="select-level" onchange="onLevelChange()"
+                                        class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold text-navy-900 focus:ring-2 focus:ring-gold-500 focus:border-gold-500 outline-none">
+                                    </select>
+                                </div>
+                                <div class="col-span-2">
+                                    <label for="select-step" class="block text-xs font-semibold text-slate-600 mb-1.5">ขั้นเงินเดือน</label>
+                                    <select id="select-step" onchange="onStepChange()"
+                                        class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-gold-500 focus:border-gold-500 outline-none">
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="input-salary-search" class="block text-xs font-semibold text-slate-600 mb-1.5">หรือระบุฐานเงินเดือนปัจจุบันเพื่อค้นหาขั้น (บาท)</label>
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-grow">
+                                    <input type="text" id="input-salary-search" value="39,880" inputmode="numeric"
+                                        onchange="onSalarySearch()"
+                                        onkeydown="if(event.key==='Enter'){event.preventDefault(); onSalarySearch();}"
+                                        placeholder="ระบุจำนวนเงินเดือน..."
+                                        class="w-full pl-3.5 pr-12 py-2 bg-white border border-slate-300 rounded-xl text-base font-bold text-navy-900 focus:ring-2 focus:ring-gold-500 focus:border-gold-500 outline-none text-right">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">บาท</span>
+                                </div>
+                                <button type="button" onclick="onSalarySearch()" title="ค้นหาขั้นจากเงินเดือน"
+                                    class="p-2.5 bg-navy-900 hover:bg-navy-800 text-gold-400 rounded-xl transition-colors shrink-0">
+                                    <i data-lucide="search" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Part 3: วัน/เดือน/ปี พ.ศ. ที่ออกจากราชการ -->
+                    <div class="bg-slate-50/80 p-5 rounded-xl border border-slate-200/80 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center gap-2 text-navy-900 font-display font-semibold text-base mb-3">
+                                <span class="w-6 h-6 rounded-full bg-navy-900 text-gold-400 text-xs flex items-center justify-center font-bold">3</span>
+                                <span>วัน/เดือน/ปี พ.ศ. ที่ออกจากราชการ</span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-grow">
+                                    <input type="text" id="input-retire-date" value="01102572" maxlength="8" inputmode="numeric"
+                                        oninput="onRetireInput(this)"
+                                        placeholder="เช่น 01102572"
+                                        class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-base font-bold text-navy-900 tracking-wider focus:ring-2 focus:ring-gold-500 focus:border-gold-500 outline-none text-center">
+                                </div>
+                                <button type="button" onclick="openNativeCalendar()" title="เลือกวัน/เดือน/ปี พ.ศ. จากปฏิทิน"
+                                    class="p-2.5 bg-white hover:bg-slate-100 text-navy-900 border border-slate-300 rounded-xl transition-colors shrink-0">
+                                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <div class="mt-2 bg-white border border-navy-900/15 rounded-xl px-3 py-2 flex items-center justify-between">
+                                <span class="text-[11px] text-slate-500 font-medium">วันที่เกษียณ/ออก:</span>
+                                <span id="retire-date-text" class="text-xs sm:text-sm font-bold text-navy-900">1 ต.ค. 72 (1 ตุลาคม 2572)</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="text-[11px] font-semibold text-slate-500 mb-1.5">ทางลัดวันเกษียณอายุราชการ (1 ต.ค.):</div>
+                            <div id="retire-shortcuts" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- KPI Summary Cards (3 Cards) -->
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+                <!-- Card 1: อัตราเงินเดือนปัจจุบัน -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-slate-100 rounded-bl-full -mr-4 -mt-4 opacity-70"></div>
+                    <div>
+                        <div class="flex items-center gap-2 text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">
+                            <i data-lucide="wallet" class="w-4 h-4 text-navy-800"></i>
+                            <span>อัตราเงินเดือนปัจจุบัน</span>
+                        </div>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="kpi-curr-salary" class="text-3xl sm:text-4xl font-display font-bold text-navy-900">39,880</span>
+                            <span class="text-sm font-medium text-slate-500">บาท</span>
+                        </div>
+                        <div id="kpi-curr-meta" class="mt-2 text-sm text-slate-700 font-medium">
+                            ระดับ น.2 | ขั้น 30.0 (ขั้นเยียวยา 1)
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span>ห้วงที่มีผลบังคับใช้:</span>
+                        <span id="kpi-curr-period" class="font-bold text-navy-800">1 ต.ค. 2569</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: ห้วงสุดท้ายก่อนออกจากราชการ (Highlight Gold/Navy) -->
+                <div class="bg-gradient-to-br from-navy-900 via-navy-900 to-navy-950 text-white rounded-2xl p-6 border-2 border-gold-500 shadow-lg flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-gold-500/10 rounded-bl-full -mr-6 -mt-6"></div>
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-1.5 text-gold-400 text-xs font-bold uppercase tracking-wider">
+                                <i data-lucide="award" class="w-4 h-4"></i>
+                                <span>ห้วงสุดท้ายก่อนออกจากราชการ</span>
+                            </div>
+                            <span id="kpi-ceiling-badge" class="hidden text-[11px] font-bold bg-amber-500 text-navy-950 px-2 py-0.5 rounded-full">
+                                เต็มขั้นสูงสุดของระดับ
+                            </span>
+                        </div>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="kpi-final-salary" class="text-3xl sm:text-4xl font-display font-bold text-gold-400">44,930</span>
+                            <span class="text-sm font-medium text-slate-300">บาท</span>
+                        </div>
+                        <div id="kpi-final-meta" class="mt-2 text-sm text-slate-200 font-medium">
+                            ระดับ น.2 | ขั้น 33.5 (ขั้นเยียวยา 4.5)
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                            <span class="text-slate-400">ห้วงวันที่: </span>
+                            <span id="kpi-final-period" class="font-bold text-white">1 เม.ย. 2572</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400">ออกจากราชการ: </span>
+                            <span id="kpi-retire-date" class="font-bold text-gold-400">1 ต.ค. 2572</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: สรุปยอดปรับเพิ่มรวม -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-bl-full -mr-4 -mt-4 opacity-70"></div>
+                    <div>
+                        <div class="flex items-center gap-2 text-slate-500 text-xs font-semibold uppercase tracking-wider mb-2">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                            <span>สรุปยอดปรับเพิ่มรวม</span>
+                        </div>
+                        <div class="flex flex-wrap items-baseline gap-2 mt-1">
+                            <span id="kpi-net-gain" class="text-2xl sm:text-3xl font-display font-bold text-emerald-700">+5,050</span>
+                            <span class="text-sm font-semibold text-slate-600">บาท/เดือน</span>
+                            <span id="kpi-pct-gain" class="ml-auto text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                                +12.66%
+                            </span>
+                        </div>
+                        <div class="mt-2 text-xs font-semibold text-navy-900">
+                            เลื่อนรวม <span id="kpi-promo-count" class="font-bold text-blue-700">5</span> ครั้ง (<span id="kpi-steps-gained" class="font-bold text-emerald-700">+3.5 ขั้น</span>)
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                        <span id="kpi-apr-count" class="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded font-semibold">
+                            1 เม.ย.: 3 ครั้ง (+1.5 ขั้น)
+                        </span>
+                        <span id="kpi-oct-count" class="bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded font-semibold">
+                            1 ต.ค.: 2 ครั้ง (+2.0 ขั้น)
+                        </span>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Action Toolbar & Logic Note -->
+            <div class="bg-white rounded-2xl px-5 py-3.5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+                <div class="flex items-start sm:items-center gap-2 text-xs text-slate-600">
+                    <i data-lucide="info" class="w-4 h-4 text-navy-800 shrink-0 mt-0.5 sm:mt-0"></i>
+                    <span>
+                        <strong>เกณฑ์การคำนวณ:</strong> ปรับ 1 เม.ย. (+0.5 ขั้น) และ 1 ต.ค. (+1.0 ขั้น) นับเฉพาะรอบที่มีผลบังคับใช้ <u>ก่อนวันที่ออกจากราชการ</u>
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                    <button type="button" onclick="copySummaryText()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white transition-colors shadow-sm">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-gold-400"></i>
+                        <span>คัดลอกสรุปข้อความราชการ</span>
+                    </button>
+                    <button type="button" onclick="printReport()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-colors">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>พิมพ์รายงาน</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progression Table Grid -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                
+                <!-- Progression Table (12 Cols on XL) -->
+                <section class="xl:col-span-12 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="list-ordered" class="w-5 h-5 text-navy-900"></i>
+                            <h3 class="font-semibold text-navy-900 text-base">ตารางแสดงลำดับการเลื่อนขั้นเงินเดือนรายห้วง</h3>
+                        </div>
+                        <span id="table-row-count" class="text-xs font-semibold bg-navy-900/10 text-navy-900 px-2.5 py-1 rounded-full">
+                            ทั้งหมด 6 ห้วง
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto flex-grow">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-navy-900 text-white text-xs tracking-wider">
+                                    <th class="py-3 px-3.5 font-semibold whitespace-nowrap">ห้วงเงินเดือน</th>
+                                    <th class="py-3 px-3 font-semibold whitespace-nowrap">ช่วงมีผลบังคับใช้</th>
+                                    <th class="py-3 px-2.5 font-semibold text-center whitespace-nowrap">รอบการปรับ</th>
+                                    <th class="py-3 px-2.5 font-semibold text-center whitespace-nowrap">ระดับ</th>
+                                    <th class="py-3 px-2.5 font-semibold text-center whitespace-nowrap">ขั้น</th>
+                                    <th class="py-3 px-2.5 font-semibold text-center whitespace-nowrap">ขั้นเยียวยา</th>
+                                    <th class="py-3 px-3.5 font-semibold text-right whitespace-nowrap">เงินเดือน (บาท)</th>
+                                    <th class="py-3 px-3 font-semibold text-right whitespace-nowrap">เพิ่มจากห้วงก่อน</th>
+                                    <th class="py-3 px-3.5 font-semibold text-right whitespace-nowrap">เพิ่มสะสม</th>
+                                </tr>
+                            </thead>
+                            <tbody id="progression-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+
+        <!-- TAB 2: FULL REFERENCE TABLE (117 STEPS) -->
+        <div id="tab-reference" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-navy-900">บัญชีเงินเดือนข้าราชการทหาร ทหารกองประจำการ และนักเรียนสังกัดกระทรวงกลาโหม</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ตารางอ้างอิงฉบับเต็ม ครบทั้ง 117 ขั้น (ขั้น 1 ถึง 59 ช่วงละ 0.5 ขั้น) ทุกระดับ พ.1 – น.9 แสดงเฉพาะตัวเลขขั้นและขั้นเยียวยา</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="ref-search-input" placeholder="ค้นหาเลขขั้น หรือเงินเดือน..." oninput="renderReferenceTable()"
+                                class="pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-gold-500 outline-none w-56">
+                        </div>
+                        <select id="ref-level-filter" onchange="renderReferenceTable()"
+                            class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-navy-900 focus:ring-2 focus:ring-gold-500 outline-none">
+                            <option value="ALL">แสดงทุกระดับ (พ.1 – น.9)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-4 overflow-x-auto max-h-[68vh] border border-slate-200 rounded-xl">
+                    <table class="w-full text-xs sm:text-sm text-right border-collapse">
+                        <thead id="ref-thead" class="bg-navy-900 text-white sticky top-0 z-20 shadow-sm">
+                            <!-- Generated dynamically -->
+                        </thead>
+                        <tbody id="ref-tbody" class="divide-y divide-slate-200">
+                            <!-- Generated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-navy-950 text-slate-400 text-xs py-5 border-t border-navy-800 mt-10 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>ระบบคำนวณและเปรียบเทียบอัตราเงินเดือนข้าราชการทหาร</div>
+            <div>ข้อมูลอ้างอิงตามบัญชีเงินเดือนข้าราชการทหาร ทหารกองประจำการ และนักเรียนสังกัดกระทรวงกลาโหม</div>
+        </div>
+    </footer>
+
+    <!-- Application Logic & Embedded 117-Step Salary Database -->
+    <script>
+        // =========================================================================
+        // 1. EMBEDDED 117-STEP CLEAN SALARY DATABASE (NO TEXT LABELS IN SUB-STEPS)
+        // Structure: [ขั้น, พ.1, พ.2, ป.1_เยียวยา, ป.1, ป.2_เยียวยา, ป.2, ป.3_เยียวยา, ป.3, น.1_เยียวยา, น.1, น.2_เยียวยา, น.2, น.3_เยียวยา, น.3, น.4_เยียวยา, น.4, น.5_เยียวยา, น.5, น.6_เยียวยา, น.6, น.7_เยียวยา, น.7, น.8, น.9]
+        // =========================================================================
+        const RAW_SALARY_TABLE = [
+            [1,1360,4870,null,4870,null,7140,null,10350,null,6470,null,13160,null,16190,null,19860,null,24400,null,29980,null,35090,39090,51960],
+            [1.5,1430,4980,null,4980,null,7320,null,10950,null,6630,null,13530,null,16640,null,20420,null,25080,null,30820,null,36070,40090,53060],
+            [2,1500,5100,null,5100,null,7530,null,11200,null,6800,null,13910,null,17100,null,20990,null,25770,null,31650,null,37060,41140,54170],
+            [2.5,1550,5220,null,5220,null,7730,null,11450,null,6970,null,14300,null,17560,null,21550,null,26460,null,32510,null,38060,42190,55270],
+            [3,1630,5340,null,5340,null,7940,null,11700,null,7140,null,14660,null,18010,null,22140,null,27160,null,33360,null,39090,43250,56380],
+            [3.5,1700,5440,null,5440,null,8130,null,11960,null,7320,null,15050,null,18470,null,22700,null,27850,null,34220,null,40090,44340,57480],
+            [4,1760,5580,null,5580,null,8340,null,12220,null,7530,null,15430,null,18950,null,23270,null,28560,null,35090,null,41140,45410,58590],
+            [4.5,1820,5690,null,5690,null,8540,null,12470,null,7730,null,15800,null,19410,null,23830,null,29280,null,35950,null,42190,46500,59710],
+            [5,1890,5810,null,5810,null,8740,null,12730,null,7940,null,16190,null,19860,null,24400,null,29980,null,36820,null,43250,47580,60840],
+            [5.5,1970,5920,null,5970,null,8930,null,12970,null,8130,null,16570,null,20320,null,24960,null,30700,null,37700,null,44340,48670,61950],
+            [6,2040,6050,null,6140,null,9140,null,13230,null,8340,null,16920,null,20790,null,25530,null,31400,null,38570,null,45410,49760,63070],
+            [6.5,2120,6160,null,6300,null,9340,null,13500,null,8540,null,17310,null,21240,null,26100,null,32110,null,39440,null,46500,50870,64200],
+            [7,2180,6270,null,6470,null,9540,null,13760,null,8740,null,17690,null,21710,null,26660,null,32850,null,40310,null,47580,51960,65310],
+            [7.5,2250,6400,null,6630,null,9740,null,14030,null,8970,null,18060,null,22170,null,27230,null,33550,null,41190,null,48670,53060,66440],
+            [8,2330,6530,null,6800,null,9950,null,14310,null,9210,null,18440,null,22620,null,27800,null,34270,null,42070,null,49760,54170,67560],
+            [8.5,2400,6650,null,6970,null,10150,null,14570,null,9440,null,18810,null,23080,null,28350,null,34980,null,42950,null,50870,55270,68690],
+            [9,2460,6790,null,7140,null,10350,null,14850,null,9700,null,19200,null,23550,null,28930,null,35690,null,43810,null,51960,56380,69810],
+            [9.5,2540,6920,null,7290,null,10540,null,15140,null,9960,null,19580,null,24010,null,29510,null,36410,null,44680,null,53060,57480,70930],
+            [10,2610,7050,null,7460,null,10760,null,15440,null,10190,null,19970,null,24490,null,30100,null,37120,null,45550,null,54170,58590,72060],
+            [10.5,2670,7210,null,7630,null,10970,null,15720,null,10440,null,20360,null,24970,null,30690,null,37880,null,46470,null,55270,59710,73190],
+            [11,2730,7330,null,7800,null,11180,null,16030,null,10700,null,20780,null,25470,null,31290,null,38620,null,47390,null,56380,60840,74320],
+            [11.5,2830,7480,null,7960,null,11400,null,16340,null,11000,null,21190,null,25970,null,31900,null,39360,null,48290,null,57480,61950,75560],
+            [12,2890,7640,null,8120,null,11630,null,16650,null,11310,null,21620,null,26460,null,32510,null,40100,null,49220,null,58590,63070,76800],
+            [12.5,2970,7790,null,8290,null,11860,null,16960,null,11620,null,22040,null,26980,null,33140,null,40890,null,50170,null,59710,64200,78030],
+            [13,3070,7950,null,8450,null,12090,null,17270,null,11920,null,22490,null,27480,null,33770,null,41670,null,51140,null,60840,65310,null],
+            [13.5,3150,8100,null,8610,null,12330,null,17570,null,12240,null,22920,null,28030,null,34430,null,42490,null,52120,null,61950,66440,null],
+            [14,3270,8260,null,8800,null,12560,null,17880,null,12530,null,23370,null,28560,null,35090,null,43310,null,53090,null,63070,67560,null],
+            [14.5,3360,8430,null,8970,null,12810,null,18190,null,12840,null,23820,null,29110,null,35760,null,44130,null,54050,null,64200,68690,null],
+            [15,3470,8590,null,9150,null,13070,null,18480,null,13160,null,24270,null,29680,null,36450,null,44930,null,55010,null,65310,69810,null],
+            [15.5,3550,8800,null,9330,null,13310,null,18790,null,13470,null,24730,null,30220,null,37130,null,45750,null,56000,null,66440,70930,null],
+            [16,3670,8970,null,9520,null,13570,null,19100,null,13770,null,25190,null,30790,null,37830,null,46560,null,56960,null,67560,72060,null],
+            [16.5,3900,9150,null,9710,null,13820,null,20040,null,14070,null,25660,null,31340,null,38500,null,47380,null,57930,null,68690,73190,null],
+            [17,4160,9330,null,9910,null,14060,null,20400,null,14380,null,26120,null,31880,null,39190,null,48200,null,58890,null,69810,74320,null],
+            [17.5,4270,9520,null,10070,null,14320,null,20770,null,14680,null,26580,null,32450,null,39880,null,49010,null,59870,null,70930,75560,null],
+            [18,4400,9710,null,10280,null,14560,null,21140,null,15000,null,27030,null,33000,null,40560,null,49830,null,60830,null,72060,76800,null],
+            [18.5,4510,9910,null,10540,null,14810,null,21500,null,15290,null,27490,null,33560,null,41250,null,50640,null,61800,null,73190,null,null],
+            [19,4620,10070,null,10760,null,15060,null,21880,null,15610,null,27960,null,34110,null,41930,null,51450,null,62760,null,74320,null,null],
+            [19.5,4740,10280,null,10970,null,15290,null,22230,null,15920,null,28430,null,34680,null,42620,null,52260,null,63810,0.5,75560,null,null],
+            [20,4870,10540,null,11180,null,15540,null,22600,null,16240,null,28880,null,35220,null,43300,null,53080,null,64860,1,76800,null,null],
+            [20.5,4980,10760,null,11400,null,16340,null,22980,null,16550,null,29110,null,35760,null,44130,null,54050,null,65910,null,null,null,null],
+            [21,5100,10970,null,11630,null,16650,null,23340,null,16880,null,29680,null,36450,null,44930,null,55010,null,66960,null,null,null,null],
+            [21.5,5220,11180,null,11860,null,16960,null,23700,null,17200,null,30220,null,37130,null,45750,null,56000,null,68000,null,null,null,null],
+            [22,5340,11400,null,12090,null,17270,null,24070,null,17550,null,30790,null,37830,null,46560,null,56960,null,69040,null,null,null,null],
+            [22.5,5440,11630,null,12330,null,17570,null,24440,null,17890,null,31340,null,38500,null,47380,null,57930,0.5,70360,null,null,null,null],
+            [23,5580,11860,null,12560,null,17880,null,24800,null,18230,null,31880,null,39190,null,48200,null,58890,1,72060,null,null,null,null],
+            [23.5,5690,12090,null,12810,null,18190,null,25160,null,18590,null,32450,null,39880,null,49010,null,59870,1.5,73190,null,null,null,null],
+            [24,5810,12330,null,13070,null,18480,null,25530,null,18950,null,33000,null,40560,null,49830,null,60830,2,74320,null,null,null,null],
+            [24.5,5920,12560,null,13310,null,18790,null,25890,null,19300,null,33560,null,41250,null,50640,null,61800,2.5,75560,null,null,null,null],
+            [25,6050,12810,null,13570,null,19100,null,26270,null,19660,null,34110,null,41930,null,51450,null,62760,3,76800,null,null,null,null],
+            [25.5,6160,13070,null,13820,null,19420,null,26630,null,20040,null,34680,null,42620,null,52260,null,63810,null,null,null,null,null,null],
+            [26,6270,13310,null,14060,null,19720,null,26990,null,20400,null,35220,null,43300,null,53080,null,64860,null,null,null,null,null,null],
+            [26.5,6400,13570,null,14320,null,20030,null,27490,null,20770,null,35810,null,44130,null,53950,null,65910,null,null,null,null,null,null],
+            [27,4530,13820,null,14560,null,20330,null,27960,null,21140,null,36400,null,44930,null,54820,null,66960,null,null,null,null,null,null],
+            [27.5,6650,14060,null,14810,null,20640,null,28430,null,21500,null,36990,null,45750,null,55720,null,68000,null,null,null,null,null,null],
+            [28,6790,14320,null,15060,null,20950,null,28880,null,21880,null,37580,null,46560,null,56610,null,69040,null,null,null,null,null,null],
+            [28.5,null,14560,null,15290,null,21250,null,29110,null,22230,null,38170,null,47380,null,57500,0.5,70360,null,null,null,null,null,null],
+            [29,null,14810,null,15540,null,21550,null,29680,null,22600,null,38750,null,48200,null,58390,1,72060,null,null,null,null,null,null],
+            [29.5,null,25060,null,15800,null,21880,null,30220,null,22980,0.5,39190,null,49010,0.5,59500,1.5,73190,null,null,null,null,null,null],
+            [30,null,15290,null,16040,null,22180,null,30790,null,23340,1,39880,null,49830,1,60830,2,74320,null,null,null,null,null,null],
+            [30.5,null,15540,null,16290,null,22490,null,31340,null,23700,1.5,40560,null,50640,1.5,61800,null,null,null,null,null,null,null,null],
+            [31,null,15800,null,16540,null,22790,null,31880,null,24070,2,41250,null,51450,2,62760,null,null,null,null,null,null,null,null],
+            [31.5,null,16040,null,16790,null,23090,null,32450,null,24440,2.5,41930,null,52260,2.5,63810,null,null,null,null,null,null,null,null],
+            [32,null,16290,null,17050,null,23400,null,33000,null,24800,3,42620,null,53080,3,64860,null,null,null,null,null,null,null,null],
+            [32.5,null,16540,null,17290,null,23700,null,33560,null,25160,3.5,43300,null,53950,3.5,65910,null,null,null,null,null,null,null,null],
+            [33,null,16790,null,17540,null,24070,null,34110,null,25530,4,44130,null,54820,4,66960,null,null,null,null,null,null,null,null],
+            [33.5,null,null,null,17790,null,24440,null,34680,null,25890,4.5,44930,0.5,55720,4.5,68000,null,null,null,null,null,null,null,null],
+            [34,null,null,null,18020,null,24800,null,35220,null,26270,5,45750,1,56610,5,69040,null,null,null,null,null,null,null,null],
+            [34.5,null,null,null,18270,null,25160,null,35810,null,26630,5.5,46560,1.5,57500,5.5,70360,null,null,null,null,null,null,null,null],
+            [35,null,null,null,18530,null,25530,null,36400,null,26990,6,47380,2,58390,null,null,null,null,null,null,null,null,null,null],
+            [35.5,null,null,null,18770,null,25890,null,36990,null,27490,6.5,48200,null,null,null,null,null,null,null,null,null,null,null,null],
+            [36,null,null,null,19020,null,26270,null,37580,null,27960,7,49010,null,null,null,null,null,null,null,null,null,null,null,null],
+            [36.5,null,null,null,19260,null,26630,null,38170,null,28430,7.5,49830,null,null,null,null,null,null,null,null,null,null,null,null],
+            [37,null,null,null,19520,null,26990,null,38750,null,28880,8,50640,null,null,null,null,null,null,null,null,null,null,null,null],
+            [37.5,null,null,null,19850,null,27440,0.5,39190,null,29110,8.5,51450,null,null,null,null,null,null,null,null,null,null,null,null],
+            [38,null,null,null,20180,null,27890,1,39880,null,29680,9,52260,null,null,null,null,null,null,null,null,null,null,null,null],
+            [38.5,null,null,null,20510,null,28340,1.5,40560,null,30220,9.5,53080,null,null,null,null,null,null,null,null,null,null,null,null],
+            [39,null,null,null,20840,null,28790,2,41250,null,30790,10,53950,null,null,null,null,null,null,null,null,null,null,null,null],
+            [39.5,null,null,null,21160,null,29240,2.5,41930,null,31340,10.5,54820,null,null,null,null,null,null,null,null,null,null,null,null],
+            [40,null,null,null,21480,null,29690,3,42620,null,31880,11,55720,null,null,null,null,null,null,null,null,null,null,null,null],
+            [40.5,null,null,0.5,21880,0.5,30220,3.5,43300,null,32450,11.5,56610,null,null,null,null,null,null,null,null,null,null,null,null],
+            [41,null,null,1,22180,1,30790,4,44130,null,33000,12,57500,null,null,null,null,null,null,null,null,null,null,null,null],
+            [41.5,null,null,1.5,22490,1.5,31340,4.5,44930,null,33560,12.5,58390,null,null,null,null,null,null,null,null,null,null,null,null],
+            [42,null,null,2,22790,2,31880,5,45750,null,34110,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [42.5,null,null,2.5,23090,2.5,32450,5.5,46560,null,34680,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [43,null,null,3,23400,3,33000,6,47380,null,35220,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [43.5,null,null,3.5,23700,3.5,33560,6.5,48200,null,35810,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [44,null,null,4,24070,4,34110,7,49010,null,36400,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [44.5,null,null,4.5,24440,4.5,34680,7.5,49830,null,36990,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [45,null,null,5,24800,5,35220,8,50640,null,37580,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [45.5,null,null,5.5,25160,5.5,35810,8.5,51450,null,38170,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [46,null,null,6,25530,6,36400,9,52260,null,38750,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [46.5,null,null,6.5,25890,6.5,36990,9.5,53080,0.5,39190,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [47,null,null,7,26270,7,37580,10,53950,1,39880,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [47.5,null,null,7.5,26630,7.5,38170,10.5,54820,1.5,40560,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [48,null,null,8,26990,8,38750,null,null,2,41250,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [48.5,null,null,8.5,27440,8.5,39190,null,null,2.5,41930,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [49,null,null,9,27890,9,39880,null,null,3,42620,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [49.5,null,null,9.5,28340,9.5,40560,null,null,3.5,43300,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [50,null,null,10,28790,10,41250,null,null,4,44130,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [50.5,null,null,10.5,29240,10.5,41930,null,null,4.5,44930,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [51,null,null,11,29690,11,42620,null,null,5,45750,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [51.5,null,null,11.5,30220,11.5,43300,null,null,5.5,46560,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [52,null,null,12,30790,12,44130,null,null,6,47380,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [52.5,null,null,12.5,31340,12.5,44930,null,null,6.5,48200,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [53,null,null,13,31880,13,45750,null,null,7,49010,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [53.5,null,null,13.5,32450,13.5,46560,null,null,7.5,49830,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [54,null,null,14,33000,14,47380,null,null,8,50640,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [54.5,null,null,14.5,33560,14.5,48200,null,null,8.5,51450,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [55,null,null,15,34110,15,49010,null,null,9,52260,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [55.5,null,null,15.5,34680,15.5,49830,null,null,9.5,53080,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [56,null,null,16,35220,16,50640,null,null,10,53950,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [56.5,null,null,16.5,35810,16.5,51450,null,null,10.5,54820,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [57,null,null,17,36400,17,52260,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [57.5,null,null,17.5,36990,17.5,53080,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [58,null,null,18,37580,18,53950,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [58.5,null,null,18.5,38170,18.5,54820,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+            [59,null,null,19,38750,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+        ];
+
+        // Level Definitions mapping to indices in RAW_SALARY_TABLE
+        const LEVELS = [
+            { code: 'พ.1', name: 'ระดับ พ.1 (พลทหาร / นักเรียน)', salaryIdx: 1, subIdx: null },
+            { code: 'พ.2', name: 'ระดับ พ.2 (พลอาสาสมัคร)', salaryIdx: 2, subIdx: null },
+            { code: 'ป.1', name: 'ระดับ ป.1 (สิบตรี - สิบเอก)', salaryIdx: 4, subIdx: 3 },
+            { code: 'ป.2', name: 'ระดับ ป.2 (จ่าสิบตรี - จ่าสิบเอก)', salaryIdx: 6, subIdx: 5 },
+            { code: 'ป.3', name: 'ระดับ ป.3 (จ่าสิบเอกพิเศษ)', salaryIdx: 8, subIdx: 7 },
+            { code: 'น.1', name: 'ระดับ น.1 (ร้อยตรี - ร้อยเอก)', salaryIdx: 10, subIdx: 9 },
+            { code: 'น.2', name: 'ระดับ น.2 (พันตรี)', salaryIdx: 12, subIdx: 11 },
+            { code: 'น.3', name: 'ระดับ น.3 (พันโท)', salaryIdx: 14, subIdx: 13 },
+            { code: 'น.4', name: 'ระดับ น.4 (พันเอก)', salaryIdx: 16, subIdx: 15 },
+            { code: 'น.5', name: 'ระดับ น.5 (พันเอกพิเศษ)', salaryIdx: 18, subIdx: 17 },
+            { code: 'น.6', name: 'ระดับ น.6 (พลตรี)', salaryIdx: 20, subIdx: 19 },
+            { code: 'น.7', name: 'ระดับ น.7 (พลโท)', salaryIdx: 22, subIdx: 21 },
+            { code: 'น.8', name: 'ระดับ น.8 (พลเอก)', salaryIdx: 23, subIdx: null },
+            { code: 'น.9', name: 'ระดับ น.9 (พลเอกอัตราจอมพล)', salaryIdx: 24, subIdx: null },
+        ];
+
+        // Thai Month Helpers
+        const THAI_MONTHS_SHORT = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        const THAI_MONTHS_FULL = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+
+        // Application State
+        let state = {
+            currentMonth: 10,     // 4 (1 เม.ย.) or 10 (1 ต.ค.)
+            currentYearBE: 2569,  // พ.ศ.
+            levelCode: 'น.2',
+            currentStep: 30,
+            retireDay: 1,
+            retireMonth: 10,
+            retireYearBE: 2572
+        };
+
+        let lastCalculationResult = null;
+
+        // =========================================================================
+        // 2. DATA ACCESS & FORMATTING HELPERS
+        // =========================================================================
+        function formatNumber(num) {
+            if (num === null || num === undefined) return '-';
+            return Number(num).toLocaleString('th-TH');
+        }
+
+        function formatStepNumber(step) {
+            return Number(step).toFixed(1);
+        }
+
+        function getLevelObj(code) {
+            return LEVELS.find(l => l.code === code) || LEVELS[0];
+        }
+
+        function getStepsForLevel(levelCode) {
+            const lvl = getLevelObj(levelCode);
+            const steps = [];
+            for (const row of RAW_SALARY_TABLE) {
+                const step = row[0];
+                const salary = row[lvl.salaryIdx];
+                if (salary !== null && salary !== undefined) {
+                    const subVal = lvl.subIdx !== null ? row[lvl.subIdx] : null;
+                    const numericSubVal = (typeof subVal === 'number' && !isNaN(subVal)) ? subVal : null;
+                    const subLabel = numericSubVal !== null ? `ขั้นเยียวยา ${numericSubVal}` : '';
+                    steps.push({
+                        step: step,
+                        salary: salary,
+                        subVal: numericSubVal,
+                        subLabel: subLabel
+                    });
+                }
+            }
+            return steps;
+        }
+
+        function getStepInfo(levelCode, targetStep) {
+            const steps = getStepsForLevel(levelCode);
+            if (steps.length === 0) return null;
+            const exact = steps.find(s => Math.abs(s.step - targetStep) < 0.01);
+            if (exact) return exact;
+            if (targetStep >= steps[steps.length - 1].step) return steps[steps.length - 1];
+            return steps[0];
+        }
+
+        function getShortYearBE(yearBE) {
+            return String(yearBE).slice(-2);
+        }
+
+        function formatPeriodShort(month, yearBE) {
+            const mStr = month === 4 ? 'เม.ย.' : 'ต.ค.';
+            return `1 ${mStr} ${yearBE}`;
+        }
+
+        function getEffectiveRangeText(month, yearBE) {
+            const sy = getShortYearBE(yearBE);
+            if (month === 4) {
+                return `1 เม.ย. ${sy} - 30 ก.ย. ${sy}`;
+            } else {
+                const nextSy = getShortYearBE(yearBE + 1);
+                return `1 ต.ค. ${sy} - 31 มี.ค. ${nextSy}`;
+            }
+        }
+
+        function formatThaiDate(day, month, yearBE) {
+            const sy = getShortYearBE(yearBE);
+            return `${day} ${THAI_MONTHS_SHORT[month]} ${sy} (${day} ${THAI_MONTHS_FULL[month]} ${yearBE})`;
+        }
+
+        function formatThaiDateShort(day, month, yearBE) {
+            return `${day} ${THAI_MONTHS_SHORT[month]} ${yearBE}`;
+        }
+
+        function toComparableDate(day, month, yearBE) {
+            return yearBE * 10000 + month * 100 + day;
+        }
+
+        function getDaysInMonthBE(month, yearBE) {
+            const yearAD = yearBE - 543;
+            return new Date(yearAD, month, 0).getDate();
+        }
+
+        // =========================================================================
+        // 3. UI INITIALIZATION & EVENT HANDLERS
+        // =========================================================================
+        function initApp() {
+            // Populate Level Dropdowns
+            const selectLevel = document.getElementById('select-level');
+            const refFilter = document.getElementById('ref-level-filter');
+            selectLevel.innerHTML = '';
+
+            LEVELS.forEach(lvl => {
+                const opt = document.createElement('option');
+                opt.value = lvl.code;
+                opt.textContent = lvl.code;
+                selectLevel.appendChild(opt);
+
+                const optRef = document.createElement('option');
+                optRef.value = lvl.code;
+                optRef.textContent = lvl.name;
+                refFilter.appendChild(optRef);
+            });
+
+            selectLevel.value = state.levelCode;
+            populateStepDropdown(state.levelCode, state.currentStep);
+
+            // Populate Retirement Year Shortcuts (2570 - 2580)
+            const shortcutContainer = document.getElementById('retire-shortcuts');
+            shortcutContainer.innerHTML = '';
+            for (let y = 2570; y <= 2580; y++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-2 py-1 text-[11px] font-semibold rounded-lg bg-white hover:bg-navy-900 hover:text-gold-400 text-navy-900 border border-slate-300 transition-colors';
+                btn.textContent = `1 ต.ค. ${getShortYearBE(y)}`;
+                btn.onclick = () => {
+                    state.retireDay = 1;
+                    state.retireMonth = 10;
+                    state.retireYearBE = y;
+                    document.getElementById('input-retire-date').value = `0110${y}`;
+                    updateRetireDateDisplay();
+                    recalculate();
+                };
+                shortcutContainer.appendChild(btn);
+            }
+
+            syncPeriodButtons();
+            updateRetireDateDisplay();
+            recalculate();
+            renderReferenceTable();
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        function populateStepDropdown(levelCode, preferredStep) {
+            const selectStep = document.getElementById('select-step');
+            const steps = getStepsForLevel(levelCode);
+            selectStep.innerHTML = '';
+
+            let selectedVal = steps[0].step;
+            steps.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.step;
+                const extra = s.subLabel ? ` (${s.subLabel})` : '';
+                opt.textContent = `ขั้น ${formatStepNumber(s.step)} — ${formatNumber(s.salary)} บาท${extra}`;
+                selectStep.appendChild(opt);
+                if (Math.abs(s.step - preferredStep) < 0.01) {
+                    selectedVal = s.step;
+                }
+            });
+
+            state.currentStep = selectedVal;
+            selectStep.value = selectedVal;
+
+            const info = getStepInfo(levelCode, selectedVal);
+            if (info) {
+                document.getElementById('input-salary-search').value = formatNumber(info.salary);
+            }
+        }
+
+        function syncPeriodButtons() {
+            const btnApr = document.getElementById('btn-period-apr');
+            const btnOct = document.getElementById('btn-period-oct');
+            if (state.currentMonth === 4) {
+                btnApr.className = 'py-2 px-2 rounded-lg text-sm font-semibold transition-all bg-navy-900 text-white shadow-sm';
+                btnOct.className = 'py-2 px-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100';
+            } else {
+                btnOct.className = 'py-2 px-2 rounded-lg text-sm font-semibold transition-all bg-navy-900 text-white shadow-sm';
+                btnApr.className = 'py-2 px-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100';
+            }
+            document.getElementById('badge-effective-range').textContent = getEffectiveRangeText(state.currentMonth, state.currentYearBE);
+        }
+
+        function setPeriod(monthStr) {
+            state.currentMonth = monthStr === '04' ? 4 : 10;
+            syncPeriodButtons();
+            recalculate();
+        }
+
+        function onCurrentPeriodChange() {
+            const yr = parseInt(document.getElementById('input-current-year').value, 10);
+            if (!isNaN(yr) && yr >= 2500 && yr <= 2700) {
+                state.currentYearBE = yr;
+                syncPeriodButtons();
+                recalculate();
+            }
+        }
+
+        function onLevelChange() {
+            const lvl = document.getElementById('select-level').value;
+            state.levelCode = lvl;
+            populateStepDropdown(lvl, state.currentStep);
+            recalculate();
+        }
+
+        function onStepChange() {
+            const st = parseFloat(document.getElementById('select-step').value);
+            if (!isNaN(st)) {
+                state.currentStep = st;
+                const info = getStepInfo(state.levelCode, st);
+                if (info) {
+                    document.getElementById('input-salary-search').value = formatNumber(info.salary);
+                }
+                recalculate();
+            }
+        }
+
+        function onSalarySearch() {
+            const raw = document.getElementById('input-salary-search').value.replace(/,/g, '').trim();
+            const targetSal = parseInt(raw, 10);
+            if (isNaN(targetSal) || targetSal <= 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณาระบุจำนวนเงินเดือน',
+                    text: 'กรุณากรอกตัวเลขฐานเงินเดือนให้ถูกต้อง เช่น 39880',
+                    confirmButtonColor: '#0F294A'
+                });
+                return;
+            }
+
+            const stepsInCurrentLevel = getStepsForLevel(state.levelCode);
+            const exactInLevel = stepsInCurrentLevel.find(s => s.salary === targetSal);
+
+            if (exactInLevel) {
+                state.currentStep = exactInLevel.step;
+                document.getElementById('select-step').value = exactInLevel.step;
+                document.getElementById('input-salary-search').value = formatNumber(exactInLevel.salary);
+                recalculate();
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: `พบอัตรา ${formatNumber(exactInLevel.salary)} บาท (ระดับ ${state.levelCode} ขั้น ${formatStepNumber(exactInLevel.step)})`,
+                    showConfirmButton: false,
+                    timer: 2500
+                });
+                return;
+            }
+
+            // Search across all levels if not found in current level
+            const matchesOtherLevels = [];
+            LEVELS.forEach(lvl => {
+                const stList = getStepsForLevel(lvl.code);
+                stList.forEach(s => {
+                    if (s.salary === targetSal) {
+                        matchesOtherLevels.push({ levelCode: lvl.code, step: s.step, salary: s.salary, subLabel: s.subLabel });
+                    }
+                });
+            });
+
+            if (matchesOtherLevels.length > 0) {
+                const optionsHtml = matchesOtherLevels.map((m, idx) =>
+                    `<option value="${idx}">ระดับ ${m.levelCode} — ขั้น ${formatStepNumber(m.step)} ${m.subLabel ? '(' + m.subLabel + ')' : ''}</option>`
+                ).join('');
+
+                Swal.fire({
+                    icon: 'question',
+                    title: `ไม่พบ ${formatNumber(targetSal)} บาท ในระดับ ${state.levelCode}`,
+                    html: `
+                        <p class="text-sm text-slate-600 mb-3">แต่พบอัตราเงินเดือน <strong>${formatNumber(targetSal)} บาท</strong> ในระดับอื่น ดังนี้:</p>
+                        <select id="swal-match-select" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-semibold text-navy-900">
+                            ${optionsHtml}
+                        </select>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonText: 'เปลี่ยนไปยังระดับที่เลือก',
+                    cancelButtonText: 'ยกเลิก',
+                    confirmButtonColor: '#0F294A'
+                }).then(res => {
+                    if (res.isConfirmed) {
+                        const chosenIdx = parseInt(document.getElementById('swal-match-select').value, 10) || 0;
+                        const chosen = matchesOtherLevels[chosenIdx];
+                        state.levelCode = chosen.levelCode;
+                        state.currentStep = chosen.step;
+                        document.getElementById('select-level').value = chosen.levelCode;
+                        populateStepDropdown(chosen.levelCode, chosen.step);
+                        recalculate();
+                    }
+                });
+            } else {
+                // Find closest step in current level
+                let closest = stepsInCurrentLevel[0];
+                let minDiff = Math.abs(closest.salary - targetSal);
+                stepsInCurrentLevel.forEach(s => {
+                    const diff = Math.abs(s.salary - targetSal);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closest = s;
+                    }
+                });
+
+                Swal.fire({
+                    icon: 'info',
+                    title: 'ไม่พบฐานเงินเดือนตรงกันในบัญชี',
+                    html: `ไม่พบอัตรา <strong>${formatNumber(targetSal)} บาท</strong> ในบัญชีเงินเดือน<br>อัตราที่ใกล้เคียงที่สุดในระดับ <strong>${state.levelCode}</strong> คือ <strong>ขั้น ${formatStepNumber(closest.step)} (${formatNumber(closest.salary)} บาท)</strong>`,
+                    showCancelButton: true,
+                    confirmButtonText: `ใช้ขั้น ${formatStepNumber(closest.step)} (${formatNumber(closest.salary)} บาท)`,
+                    cancelButtonText: 'ปิด',
+                    confirmButtonColor: '#0F294A'
+                }).then(res => {
+                    if (res.isConfirmed) {
+                        state.currentStep = closest.step;
+                        document.getElementById('select-step').value = closest.step;
+                        document.getElementById('input-salary-search').value = formatNumber(closest.salary);
+                        recalculate();
+                    }
+                });
+            }
+        }
+
+        function onRetireInput(inputEl) {
+            const digits = inputEl.value.replace(/\D/g, '').slice(0, 8);
+            inputEl.value = digits;
+            if (digits.length === 8) {
+                const d = parseInt(digits.slice(0, 2), 10);
+                const m = parseInt(digits.slice(2, 4), 10);
+                const y = parseInt(digits.slice(4, 8), 10);
+                if (m >= 1 && m <= 12 && y >= 2550 && y <= 2700) {
+                    const maxD = getDaysInMonthBE(m, y);
+                    if (d >= 1 && d <= maxD) {
+                        state.retireDay = d;
+                        state.retireMonth = m;
+                        state.retireYearBE = y;
+                        updateRetireDateDisplay();
+                        recalculate();
+                        return;
+                    }
+                }
+                document.getElementById('retire-date-text').textContent = 'รูปแบบวันที่ไม่ถูกต้อง (ตัวอย่าง: 01102572)';
+            } else {
+                document.getElementById('retire-date-text').textContent = 'กรุณากรอกเลข 8 หลัก (ววดดปปปป พ.ศ.)';
+            }
+        }
+
+        function updateRetireDateDisplay() {
+            document.getElementById('retire-date-text').textContent = formatThaiDate(state.retireDay, state.retireMonth, state.retireYearBE);
+        }
+
+        function openNativeCalendar() {
+            const monthOptions = THAI_MONTHS_FULL.slice(1).map((mName, idx) => {
+                const mNum = idx + 1;
+                const sel = mNum === state.retireMonth ? 'selected' : '';
+                return `<option value="${mNum}" ${sel}>${mName}</option>`;
+            }).join('');
+
+            const buildDayOptions = (m, y, selectedDay) => {
+                const maxD = getDaysInMonthBE(m, y);
+                let opts = '';
+                for (let d = 1; d <= maxD; d++) {
+                    const sel = d === Math.min(selectedDay, maxD) ? 'selected' : '';
+                    opts += `<option value="${d}" ${sel}>${d}</option>`;
+                }
+                return opts;
+            };
+
+            Swal.fire({
+                title: 'เลือกวัน/เดือน/ปี พ.ศ. ที่ออกจากราชการ',
+                html: `
+                    <div class="grid grid-cols-3 gap-2.5 text-left mt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่</label>
+                            <select id="swal-cal-day" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-bold text-navy-900">
+                                ${buildDayOptions(state.retireMonth, state.retireYearBE, state.retireDay)}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">เดือน</label>
+                            <select id="swal-cal-month" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-bold text-navy-900">
+                                ${monthOptions}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ปี พ.ศ.</label>
+                            <input type="number" id="swal-cal-year" value="${state.retireYearBE}" min="2550" max="2700"
+                                class="w-full p-2.5 border border-slate-300 rounded-xl text-sm font-bold text-navy-900 text-center">
+                        </div>
+                    </div>
+                `,
+                didOpen: () => {
+                    const daySel = document.getElementById('swal-cal-day');
+                    const monthSel = document.getElementById('swal-cal-month');
+                    const yearInp = document.getElementById('swal-cal-year');
+                    const refreshDays = () => {
+                        const m = parseInt(monthSel.value, 10) || 10;
+                        const y = parseInt(yearInp.value, 10) || 2572;
+                        const curD = parseInt(daySel.value, 10) || 1;
+                        daySel.innerHTML = buildDayOptions(m, y, curD);
+                    };
+                    monthSel.addEventListener('change', refreshDays);
+                    yearInp.addEventListener('input', refreshDays);
+                },
+                showCancelButton: true,
+                confirmButtonText: 'ยืนยันวันที่',
+                cancelButtonText: 'ยกเลิก',
+                confirmButtonColor: '#0F294A'
+            }).then(res => {
+                if (res.isConfirmed) {
+                    const d = parseInt(document.getElementById('swal-cal-day').value, 10) || 1;
+                    const m = parseInt(document.getElementById('swal-cal-month').value, 10) || 10;
+                    const y = parseInt(document.getElementById('swal-cal-year').value, 10) || 2572;
+                    state.retireDay = d;
+                    state.retireMonth = m;
+                    state.retireYearBE = y;
+                    const dd = String(d).padStart(2, '0');
+                    const mm = String(m).padStart(2, '0');
+                    document.getElementById('input-retire-date').value = `${dd}${mm}${y}`;
+                    updateRetireDateDisplay();
+                    recalculate();
+                }
+            });
+        }
+
+        function resetForm() {
+            state = {
+                currentMonth: 10,
+                currentYearBE: 2569,
+                levelCode: 'น.2',
+                currentStep: 30,
+                retireDay: 1,
+                retireMonth: 10,
+                retireYearBE: 2572
+            };
+            document.getElementById('input-current-year').value = state.currentYearBE;
+            document.getElementById('select-level').value = state.levelCode;
+            populateStepDropdown(state.levelCode, state.currentStep);
+            document.getElementById('input-retire-date').value = '01102572';
+            syncPeriodButtons();
+            updateRetireDateDisplay();
+            recalculate();
+        }
+
+        function switchTab(tabName) {
+            const tabCalc = document.getElementById('tab-calculator');
+            const tabRef = document.getElementById('tab-reference');
+            const btnCalc = document.getElementById('btn-tab-calc');
+            const btnRef = document.getElementById('btn-tab-ref');
+
+            if (tabName === 'calculator') {
+                tabCalc.classList.remove('hidden');
+                tabRef.classList.add('hidden');
+                btnCalc.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow-sm';
+                btnRef.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-slate-300 hover:text-white';
+            } else {
+                tabCalc.classList.add('hidden');
+                tabRef.classList.remove('hidden');
+                btnRef.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all bg-gold-500 text-navy-950 shadow-sm';
+                btnCalc.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-display font-medium transition-all text-slate-300 hover:text-white';
+            }
+        }
+
+        // =========================================================================
+        // 4. CORE PROGRESSION CALCULATION, TABLE, CHART & EXPORT LOGIC
+        // =========================================================================
+        function recalculate() {
+            const levelSteps = getStepsForLevel(state.levelCode);
+            if (!levelSteps || levelSteps.length === 0) return;
+
+            const maxStepInLevel = levelSteps[levelSteps.length - 1].step;
+            const startInfo = getStepInfo(state.levelCode, state.currentStep);
+            if (!startInfo) return;
+
+            let reachedCeiling = Math.abs(startInfo.step - maxStepInLevel) < 0.01;
+            const startEntry = {
+                periodLabel: formatPeriodShort(state.currentMonth, state.currentYearBE),
+                effectiveRange: getEffectiveRangeText(state.currentMonth, state.currentYearBE),
+                roundBadge: 'ห้วงปัจจุบัน',
+                levelCode: state.levelCode,
+                step: startInfo.step,
+                subVal: startInfo.subVal,
+                subLabel: startInfo.subLabel,
+                salary: startInfo.salary,
+                diffFromPrev: 0,
+                cumulativeGain: 0,
+                isCeiling: reachedCeiling
+            };
+
+            const timeline = [startEntry];
+            const retireComparable = toComparableDate(state.retireDay, state.retireMonth, state.retireYearBE);
+
+            let iterMonth = state.currentMonth;
+            let iterYear = state.currentYearBE;
+            let currentRunningStep = startInfo.step;
+            let prevSalary = startInfo.salary;
+
+            let promoCount = 0;
+            let aprCount = 0;
+            let aprSteps = 0;
+            let octCount = 0;
+            let octSteps = 0;
+
+            // Advance semi-annually (1 เม.ย. +0.5 step, 1 ต.ค. +1.0 step) strictly before retirement date
+            let safetyCounter = 0;
+            while (safetyCounter < 120) {
+                safetyCounter++;
+                let nextMonth, nextYear, scheduledInc;
+                if (iterMonth === 4) {
+                    nextMonth = 10;
+                    nextYear = iterYear;
+                    scheduledInc = 1.0;
+                } else {
+                    nextMonth = 4;
+                    nextYear = iterYear + 1;
+                    scheduledInc = 0.5;
+                }
+
+                const nextComparable = toComparableDate(1, nextMonth, nextYear);
+                if (nextComparable >= retireComparable) {
+                    break;
+                }
+
+                const targetRawStep = Number((currentRunningStep + scheduledInc).toFixed(1));
+                const nextInfo = getStepInfo(state.levelCode, targetRawStep);
+                const actualInc = Number((nextInfo.step - currentRunningStep).toFixed(1));
+                const isAtCeiling = Math.abs(nextInfo.step - maxStepInLevel) < 0.01;
+
+                if (isAtCeiling) {
+                    reachedCeiling = true;
+                }
+
+                if (actualInc > 0) {
+                    promoCount++;
+                    if (nextMonth === 4) {
+                        aprCount++;
+                        aprSteps = Number((aprSteps + actualInc).toFixed(1));
+                    } else {
+                        octCount++;
+                        octSteps = Number((octSteps + actualInc).toFixed(1));
+                    }
+                }
+
+                const diffFromPrev = nextInfo.salary - prevSalary;
+                const cumulativeGain = nextInfo.salary - startInfo.salary;
+                const roundBadge = actualInc > 0
+                    ? `+${actualInc.toFixed(1)} ขั้น`
+                    : 'เต็มขั้น (0.0)';
+
+                timeline.push({
+                    periodLabel: formatPeriodShort(nextMonth, nextYear),
+                    effectiveRange: getEffectiveRangeText(nextMonth, nextYear),
+                    roundBadge: roundBadge,
+                    levelCode: state.levelCode,
+                    step: nextInfo.step,
+                    subVal: nextInfo.subVal,
+                    subLabel: nextInfo.subLabel,
+                    salary: nextInfo.salary,
+                    diffFromPrev: diffFromPrev,
+                    cumulativeGain: cumulativeGain,
+                    isCeiling: isAtCeiling
+                });
+
+                iterMonth = nextMonth;
+                iterYear = nextYear;
+                currentRunningStep = nextInfo.step;
+                prevSalary = nextInfo.salary;
+            }
+
+            const finalEntry = timeline[timeline.length - 1];
+            const netGain = finalEntry.salary - startEntry.salary;
+            const pctGain = startEntry.salary > 0 ? (netGain / startEntry.salary) * 100 : 0;
+            const stepsGained = Number((finalEntry.step - startEntry.step).toFixed(1));
+
+            lastCalculationResult = {
+                startEntry,
+                finalEntry,
+                timeline,
+                reachedCeiling,
+                netGain,
+                pctGain,
+                promoCount,
+                stepsGained,
+                aprCount,
+                aprSteps,
+                octCount,
+                octSteps
+            };
+
+            // Update KPI Cards
+            document.getElementById('kpi-curr-salary').textContent = formatNumber(startEntry.salary);
+            const currSubText = startEntry.subLabel ? ` (${startEntry.subLabel})` : '';
+            document.getElementById('kpi-curr-meta').textContent = `ระดับ ${startEntry.levelCode} | ขั้น ${formatStepNumber(startEntry.step)}${currSubText}`;
+            document.getElementById('kpi-curr-period').textContent = startEntry.periodLabel;
+
+            document.getElementById('kpi-final-salary').textContent = formatNumber(finalEntry.salary);
+            const finalSubText = finalEntry.subLabel ? ` (${finalEntry.subLabel})` : '';
+            document.getElementById('kpi-final-meta').textContent = `ระดับ ${finalEntry.levelCode} | ขั้น ${formatStepNumber(finalEntry.step)}${finalSubText}`;
+            document.getElementById('kpi-final-period').textContent = finalEntry.periodLabel;
+            document.getElementById('kpi-retire-date').textContent = formatThaiDateShort(state.retireDay, state.retireMonth, state.retireYearBE);
+
+            const ceilingBadge = document.getElementById('kpi-ceiling-badge');
+            if (reachedCeiling) {
+                ceilingBadge.classList.remove('hidden');
+            } else {
+                ceilingBadge.classList.add('hidden');
+            }
+
+            const sign = netGain >= 0 ? '+' : '';
+            document.getElementById('kpi-net-gain').textContent = `${sign}${formatNumber(netGain)}`;
+            document.getElementById('kpi-pct-gain').textContent = `${sign}${pctGain.toFixed(2)}%`;
+            document.getElementById('kpi-promo-count').textContent = promoCount;
+            document.getElementById('kpi-steps-gained').textContent = `+${stepsGained.toFixed(1)} ขั้น`;
+            document.getElementById('kpi-apr-count').textContent = `1 เม.ย.: ${aprCount} ครั้ง (+${aprSteps.toFixed(1)} ขั้น)`;
+            document.getElementById('kpi-oct-count').textContent = `1 ต.ค.: ${octCount} ครั้ง (+${octSteps.toFixed(1)} ขั้น)`;
+
+            renderProgressionTable(timeline);
+        }
+
+        function renderProgressionTable(timeline) {
+            const tbody = document.getElementById('progression-tbody');
+            const countBadge = document.getElementById('table-row-count');
+            countBadge.textContent = `ทั้งหมด ${timeline.length} ห้วง`;
+
+            const rowsHtml = timeline.map((row, idx) => {
+                const isFirst = idx === 0;
+                const isLast = idx === timeline.length - 1 && timeline.length > 1;
+                const trClass = isLast
+                    ? 'bg-amber-50/90 font-semibold'
+                    : (isFirst ? 'bg-slate-50/80' : 'hover:bg-slate-50 transition-colors');
+
+                let statusTag = '';
+                if (isFirst) {
+                    statusTag = `<span class="ml-1.5 text-[10px] font-bold bg-navy-900/10 text-navy-900 px-1.5 py-0.5 rounded">ปัจจุบัน</span>`;
+                } else if (isLast) {
+                    statusTag = `<span class="ml-1.5 text-[10px] font-bold bg-gold-500 text-navy-950 px-1.5 py-0.5 rounded">ห้วงสุดท้าย</span>`;
+                }
+
+                const badgeClass = isFirst
+                    ? 'bg-slate-200 text-slate-700'
+                    : (row.roundBadge.includes('เต็มขั้น')
+                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                        : 'bg-blue-50 text-blue-800 border border-blue-200');
+
+                const subDisp = row.subVal !== null ? row.subVal : '-';
+                const diffDisp = isFirst ? '-' : (row.diffFromPrev > 0 ? `+${formatNumber(row.diffFromPrev)}` : '0');
+                const cumDisp = isFirst ? '-' : (row.cumulativeGain > 0 ? `+${formatNumber(row.cumulativeGain)}` : '0');
+
+                return `
+                    <tr class="${trClass}">
+                        <td class="py-2.5 px-3.5 font-semibold text-navy-900 whitespace-nowrap">${row.periodLabel}${statusTag}</td>
+                        <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap text-xs">${row.effectiveRange}</td>
+                        <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${badgeClass}">${row.roundBadge}</span>
+                        </td>
+                        <td class="py-2.5 px-2.5 text-center font-bold text-navy-900 whitespace-nowrap">${row.levelCode}</td>
+                        <td class="py-2.5 px-2.5 text-center font-semibold text-slate-800 whitespace-nowrap">${formatStepNumber(row.step)}</td>
+                        <td class="py-2.5 px-2.5 text-center font-semibold text-amber-700 whitespace-nowrap">${subDisp}</td>
+                        <td class="py-2.5 px-3.5 text-right font-bold text-navy-900 whitespace-nowrap">${formatNumber(row.salary)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold ${row.diffFromPrev > 0 ? 'text-emerald-600' : 'text-slate-400'} whitespace-nowrap">${diffDisp}</td>
+                        <td class="py-2.5 px-3.5 text-right font-bold ${row.cumulativeGain > 0 ? 'text-emerald-700' : 'text-slate-400'} whitespace-nowrap">${cumDisp}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.innerHTML = rowsHtml;
+        }
+
+        function buildOfficialSummaryText() {
+            const r = lastCalculationResult;
+            const lvlObj = getLevelObj(state.levelCode);
+            const retireFullStr = formatThaiDate(state.retireDay, state.retireMonth, state.retireYearBE);
+            const currSub = r.startEntry.subLabel ? ` (${r.startEntry.subLabel})` : '';
+            const finalSub = r.finalEntry.subLabel ? ` (${r.finalEntry.subLabel})` : '';
+            const sign = r.netGain >= 0 ? '+' : '';
+            const ceilingNote = r.reachedCeiling
+                ? 'ถึงเพดานขั้นสูงสุดของระดับแล้ว'
+                : 'ยังไม่ถึงเพดานขั้นสูงสุดของระดับ';
+
+            const timelineLines = r.timeline.map((row, idx) => {
+                const subStr = row.subVal !== null ? `${row.subVal}` : '-';
+                const diffStr = idx === 0 ? '-' : (row.diffFromPrev > 0 ? `+${formatNumber(row.diffFromPrev)}` : '0');
+                const cumStr = idx === 0 ? '-' : (row.cumulativeGain > 0 ? `+${formatNumber(row.cumulativeGain)}` : '0');
+                const lastMarker = (idx === r.timeline.length - 1 && r.timeline.length > 1) ? ' [ห้วงสุดท้าย]' : '';
+                return `  ${idx + 1}. ห้วง ${row.periodLabel}${lastMarker} (${row.effectiveRange}) | รอบ: ${row.roundBadge} | ระดับ ${row.levelCode} ขั้น ${formatStepNumber(row.step)} | ขั้นเยียวยา: ${subStr} | เงินเดือน: ${formatNumber(row.salary)} บาท | เพิ่มจากห้วงก่อน: ${diffStr} บาท | เพิ่มสะสม: ${cumStr} บาท`;
+            });
+
+            const lines = [
+                `รายงานสรุปผลการคำนวณและคาดการณ์อัตราเงินเดือนข้าราชการทหาร (ก่อนออกจากราชการ)`,
+                `อ้างอิง: บัญชีเงินเดือนข้าราชการทหาร ทหารกองประจำการ และนักเรียนสังกัดกระทรวงกลาโหม (ขั้น 1 - 59)`,
+                `----------------------------------------------------------------------`,
+                `1. ข้อมูลพื้นฐานและอัตราเงินเดือนปัจจุบัน`,
+                `• ประเภท/ระดับ: ${lvlObj.name}`,
+                `• ห้วงเงินเดือนปัจจุบัน: ${r.startEntry.periodLabel} (ช่วงมีผลบังคับใช้: ${r.startEntry.effectiveRange})`,
+                `• ตำแหน่งขั้นเงินเดือน: ระดับ ${r.startEntry.levelCode} ขั้น ${formatStepNumber(r.startEntry.step)}${currSub}`,
+                `• อัตราเงินเดือนปัจจุบัน: ${formatNumber(r.startEntry.salary)} บาท/เดือน`,
+                ``,
+                `2. กำหนดการออกจากราชการและห้วงสุดท้ายก่อนออกจากราชการ`,
+                `• วัน/เดือน/ปี พ.ศ. ที่ออกจากราชการ: ${retireFullStr}`,
+                `• ห้วงสุดท้ายก่อนออกจากราชการ: ${r.finalEntry.periodLabel} (ช่วงมีผลบังคับใช้: ${r.finalEntry.effectiveRange})`,
+                `• ตำแหน่งขั้นห้วงสุดท้าย: ระดับ ${r.finalEntry.levelCode} ขั้น ${formatStepNumber(r.finalEntry.step)}${finalSub}`,
+                `• อัตราเงินเดือนห้วงสุดท้าย: ${formatNumber(r.finalEntry.salary)} บาท/เดือน`,
+                `• สถานะเพดานขั้นเงินเดือน: ${ceilingNote}`,
+                ``,
+                `3. สรุปผลการปรับเลื่อนขั้นเงินเดือนรวม`,
+                `• ยอดเงินเดือนปรับเพิ่มรวม: ${sign}${formatNumber(r.netGain)} บาท/เดือน (${sign}${r.pctGain.toFixed(2)}%)`,
+                `• จำนวนครั้งที่ได้รับการเลื่อนขั้นรวม: ${r.promoCount} ครั้ง (เพิ่มขึ้นรวม +${r.stepsGained.toFixed(1)} ขั้น)`,
+                `  - รอบ 1 เม.ย. (+0.5 ขั้น): ${r.aprCount} ครั้ง (+${r.aprSteps.toFixed(1)} ขั้น)`,
+                `  - รอบ 1 ต.ค. (+1.0 ขั้น): ${r.octCount} ครั้ง (+${r.octSteps.toFixed(1)} ขั้น)`,
+                ``,
+                `4. ลำดับการเลื่อนขั้นเงินเดือนรายห้วง (ทั้งหมด ${r.timeline.length} ห้วง)`,
+                ...timelineLines,
+                `----------------------------------------------------------------------`,
+                `เกณฑ์การคำนวณ: ปรับ 1 เม.ย. (+0.5 ขั้น) และ 1 ต.ค. (+1.0 ขั้น) นับเฉพาะรอบที่มีผลบังคับใช้ก่อนวันที่ออกจากราชการ`
+            ];
+            return lines.join('\n');
+        }
+
+        function copySummaryText() {
+            if (!lastCalculationResult) return;
+            const summaryStr = buildOfficialSummaryText();
+
+            const fallbackCopy = () => {
+                const textarea = document.createElement('textarea');
+                textarea.value = summaryStr;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.top = '0';
+                textarea.style.left = '0';
+                textarea.style.width = '2em';
+                textarea.style.height = '2em';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                textarea.setSelectionRange(0, textarea.value.length);
+                let ok = false;
+                try {
+                    ok = document.execCommand('copy');
+                } catch (e) {
+                    ok = false;
+                }
+                document.body.removeChild(textarea);
+                return ok;
+            };
+
+            const onCopySuccess = () => {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'คัดลอกสรุปข้อความราชการครบทุกห้วงเรียบร้อยแล้ว',
+                    showConfirmButton: false,
+                    timer: 2500
+                });
+            };
+
+            const onCopyManualModal = () => {
+                Swal.fire({
+                    title: 'สรุปข้อความราชการฉบับสมบูรณ์',
+                    html: `
+                        <p class="text-xs text-slate-600 mb-2 text-left">กรุณากด <strong>Ctrl + C</strong> (หรือคัดลอกข้อความด้านล่าง) เพื่อนำไปใช้งาน:</p>
+                        <textarea id="swal-copy-fallback-area" readonly class="w-full h-64 p-3 text-xs font-sans border border-slate-300 rounded-xl bg-slate-50 text-slate-800 leading-relaxed focus:outline-none"></textarea>
+                    `,
+                    width: '44rem',
+                    didOpen: () => {
+                        const ta = document.getElementById('swal-copy-fallback-area');
+                        ta.value = summaryStr;
+                        ta.focus();
+                        ta.select();
+                    },
+                    confirmButtonText: 'ปิดหน้าต่าง',
+                    confirmButtonColor: '#0F294A'
+                });
+            };
+
+            if (fallbackCopy()) {
+                onCopySuccess();
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(summaryStr).then(onCopySuccess).catch(onCopyManualModal);
+            } else {
+                onCopyManualModal();
+            }
+        }
+
+        function buildPrintableReportHTML(chartImgDataUrl) {
+            const r = lastCalculationResult;
+            const lvlObj = getLevelObj(state.levelCode);
+            const retireFullStr = formatThaiDate(state.retireDay, state.retireMonth, state.retireYearBE);
+            const retireShortStr = formatThaiDateShort(state.retireDay, state.retireMonth, state.retireYearBE);
+            const currSub = r.startEntry.subLabel ? ` (${r.startEntry.subLabel})` : '';
+            const finalSub = r.finalEntry.subLabel ? ` (${r.finalEntry.subLabel})` : '';
+            const sign = r.netGain >= 0 ? '+' : '';
+            const now = new Date();
+            const generatedStr = `${now.getDate()} ${THAI_MONTHS_SHORT[now.getMonth() + 1]} ${now.getFullYear() + 543} เวลา ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
+
+            const ceilingBadgeHtml = r.reachedCeiling
+                ? `<span style="font-size:8.5px;font-weight:700;background:#f59e0b;color:#091A30;padding:1.5px 6px;border-radius:9999px;white-space:nowrap;">เต็มขั้นสูงสุดของระดับ</span>`
+                : '';
+
+            const rowsHtml = r.timeline.map((row, idx) => {
+                const isFirst = idx === 0;
+                const isLast = idx === r.timeline.length - 1 && r.timeline.length > 1;
+                const rowBg = isLast ? '#FFFBEB' : (isFirst ? '#F8FAFC' : '#FFFFFF');
+                const lastBadge = isLast ? ' <strong>[ห้วงสุดท้าย]</strong>' : '';
+                const subDisp = row.subVal !== null ? row.subVal : '-';
+                const diffDisp = isFirst ? '-' : (row.diffFromPrev > 0 ? `+${formatNumber(row.diffFromPrev)}` : '0');
+                const cumDisp = isFirst ? '-' : (row.cumulativeGain > 0 ? `+${formatNumber(row.cumulativeGain)}` : '0');
+                return `
+                    <tr style="background:${rowBg};">
+                        <td style="padding:3.5px 4px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
+                        <td style="padding:3.5px 5px;border:1px solid #cbd5e1;font-weight:600;color:#0F294A;white-space:nowrap;">${row.periodLabel}${lastBadge}</td>
+                        <td style="padding:3.5px 5px;border:1px solid #cbd5e1;color:#475569;">${row.effectiveRange}</td>
+                        <td style="padding:3.5px 4px;border:1px solid #cbd5e1;text-align:center;white-space:nowrap;">${row.roundBadge}</td>
+                        <td style="padding:3.5px 4px;border:1px solid #cbd5e1;text-align:center;font-weight:700;white-space:nowrap;">${row.levelCode}</td>
+                        <td style="padding:3.5px 4px;border:1px solid #cbd5e1;text-align:center;white-space:nowrap;">${formatStepNumber(row.step)}</td>
+                        <td style="padding:3.5px 4px;border:1px solid #cbd5e1;text-align:center;white-space:nowrap;">${subDisp}</td>
+                        <td style="padding:3.5px 5px;border:1px solid #cbd5e1;text-align:right;font-weight:700;color:#0F294A;white-space:nowrap;">${formatNumber(row.salary)}</td>
+                        <td style="padding:3.5px 5px;border:1px solid #cbd5e1;text-align:right;color:#059669;font-weight:600;white-space:nowrap;">${diffDisp}</td>
+                        <td style="padding:3.5px 5px;border:1px solid #cbd5e1;text-align:right;color:#047857;font-weight:700;white-space:nowrap;">${cumDisp}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            return `<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>รายงานผลการคำนวณและคาดการณ์อัตราเงินเดือนข้าราชการทหาร</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 portrait; margin: 10mm 11mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Sarabun', sans-serif; color: #1e293b; margin: 0 auto; padding: 12px 14px; max-width: 210mm; line-height: 1.35; font-size: 11px; background: #ffffff; }
+  h1, h2, h3, .font-display { font-family: 'Prompt', sans-serif; margin: 0; }
+  .header { border-bottom: 2px solid #0F294A; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 7px; page-break-inside: avoid; break-inside: avoid; }
+  .kpi-card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .kpi-card-navy { background: linear-gradient(135deg, #0F294A 0%, #091A30 100%); color: #ffffff; border: 1.5px solid #C59B27; border-radius: 10px; padding: 9px 10px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .kpi-title { display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; }
+  .kpi-amount { font-family: 'Prompt', sans-serif; font-size: 20px; font-weight: 700; line-height: 1.15; }
+  .kpi-meta { font-size: 10px; font-weight: 600; margin-top: 3px; }
+  .kpi-footer { margin-top: 7px; padding-top: 5px; border-top: 1px solid #f1f5f9; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; font-size: 9px; }
+  .meta-bar { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px 9px; margin-bottom: 8px; font-size: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-top: 4px; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  th { background: #0F294A; color: #ffffff; padding: 4.5px 4px; border: 1px solid #0F294A; font-weight: 600; white-space: nowrap; }
+  @media print {
+    .no-print-bar { display: none !important; }
+    body { margin: 0 !important; padding: 0 !important; max-width: 100% !important; width: 100% !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+  <div class="no-print-bar" style="background:#0F294A;color:#fff;padding:8px 12px;border-radius:6px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:12px;">ตัวอย่างรายงานขนาดกระดาษ A4 (พร้อมสั่งพิมพ์หรือบันทึก PDF)</span>
+    <button onclick="window.print()" style="background:#C59B27;color:#091A30;border:none;padding:5px 14px;border-radius:5px;font-weight:700;cursor:pointer;font-size:12px;">สั่งพิมพ์ / บันทึก PDF</button>
+  </div>
+  <div class="header">
+    <div>
+      <div style="font-size:10px;font-weight:700;color:#173763;">กระทรวงกลาโหม • บัญชี (พ.1 – น.9)</div>
+      <h1 style="font-size:15px;color:#0F294A;margin-top:1px;">รายงานผลการคำนวณและคาดการณ์อัตราเงินเดือนข้าราชการทหาร</h1>
+      <div style="font-size:10px;color:#475569;">อ้างอิงบัญชีเงินเดือนข้าราชการทหาร ทหารกองประจำการ และนักเรียนสังกัดกระทรวงกลาโหม (ขั้น 1 - 59)</div>
+    </div>
+    <div style="text-align:right;font-size:10px;color:#64748b;white-space:nowrap;">
+      <div>วันที่ออกรายงาน</div>
+      <div style="font-weight:700;color:#0F294A;">${generatedStr}</div>
+    </div>
+  </div>
+
+  <!-- 3 KPI Cards matching Live Web Interface -->
+  <div class="kpi-grid">
+    <!-- Card 1: อัตราเงินเดือนปัจจุบัน -->
+    <div class="kpi-card">
+      <div style="position:absolute;top:0;right:0;width:48px;height:48px;background:#f1f5f9;border-bottom-left-radius:9999px;opacity:0.8;"></div>
+      <div style="position:relative;">
+        <div class="kpi-title" style="color:#64748b;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#173763" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+          <span>อัตราเงินเดือนปัจจุบัน</span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <span class="kpi-amount" style="color:#0F294A;">${formatNumber(r.startEntry.salary)}</span>
+          <span style="font-size:10px;color:#64748b;font-weight:600;">บาท</span>
+        </div>
+        <div class="kpi-meta" style="color:#334155;">
+          ระดับ ${r.startEntry.levelCode} | ขั้น ${formatStepNumber(r.startEntry.step)}${currSub}
+        </div>
+      </div>
+      <div class="kpi-footer" style="color:#64748b;">
+        <span>ห้วงที่มีผลบังคับใช้:</span>
+        <span style="font-weight:700;color:#173763;">${r.startEntry.periodLabel}</span>
+      </div>
+    </div>
+
+    <!-- Card 2: ห้วงสุดท้ายก่อนออกจากราชการ -->
+    <div class="kpi-card-navy">
+      <div style="position:absolute;top:0;right:0;width:56px;height:56px;background:rgba(197,155,39,0.12);border-bottom-left-radius:9999px;"></div>
+      <div style="position:relative;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:3px;">
+          <div class="kpi-title" style="color:#d8b03c;margin-bottom:0;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#d8b03c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+            <span>ห้วงสุดท้ายก่อนออกจากราชการ</span>
+          </div>
+          ${ceilingBadgeHtml}
+        </div>
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <span class="kpi-amount" style="color:#d8b03c;">${formatNumber(r.finalEntry.salary)}</span>
+          <span style="font-size:10px;color:#cbd5e1;font-weight:600;">บาท</span>
+        </div>
+        <div class="kpi-meta" style="color:#e2e8f0;">
+          ระดับ ${r.finalEntry.levelCode} | ขั้น ${formatStepNumber(r.finalEntry.step)}${finalSub}
+        </div>
+      </div>
+      <div class="kpi-footer" style="border-top-color:rgba(255,255,255,0.16);color:#cbd5e1;">
+        <span>ห้วงวันที่: <strong style="color:#ffffff;">${r.finalEntry.periodLabel}</strong></span>
+        <span>ออกจากราชการ: <strong style="color:#d8b03c;">${retireShortStr}</strong></span>
+      </div>
+    </div>
+
+    <!-- Card 3: สรุปยอดปรับเพิ่มรวม -->
+    <div class="kpi-card">
+      <div style="position:absolute;top:0;right:0;width:48px;height:48px;background:#ecfdf5;border-bottom-left-radius:9999px;opacity:0.85;"></div>
+      <div style="position:relative;">
+        <div class="kpi-title" style="color:#64748b;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          <span>สรุปยอดปรับเพิ่มรวม</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;">
+          <span class="kpi-amount" style="font-size:18px;color:#047857;">${sign}${formatNumber(r.netGain)}</span>
+          <span style="font-size:10px;color:#475569;font-weight:600;">บาท/เดือน</span>
+          <span style="margin-left:auto;font-size:9px;font-weight:700;color:#065f46;background:#d1fae5;padding:1.5px 6px;border-radius:9999px;">${sign}${r.pctGain.toFixed(2)}%</span>
+        </div>
+        <div class="kpi-meta" style="font-size:9.5px;color:#0F294A;">
+          เลื่อนรวม <strong style="color:#1d4ed8;">${r.promoCount}</strong> ครั้ง (<strong style="color:#047857;">+${r.stepsGained.toFixed(1)} ขั้น</strong>)
+        </div>
+      </div>
+      <div class="kpi-footer" style="gap:3px;">
+        <span style="background:#fffbeb;color:#92400e;border:1px solid #fde68a;padding:1px 5px;border-radius:4px;font-size:8.5px;font-weight:700;">1 เม.ย.: ${r.aprCount} ครั้ง (+${r.aprSteps.toFixed(1)} ขั้น)</span>
+        <span style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;padding:1px 5px;border-radius:4px;font-size:8.5px;font-weight:700;">1 ต.ค.: ${r.octCount} ครั้ง (+${r.octSteps.toFixed(1)} ขั้น)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub-metadata Bar -->
+  <div class="meta-bar">
+    <div><span style="color:#64748b;">ประเภท/ระดับ:</span> <strong style="color:#0F294A;">${lvlObj.name}</strong></div>
+    <div><span style="color:#64748b;">วันที่ออกจากราชการ:</span> <strong style="color:#0F294A;">${retireFullStr}</strong></div>
+    <div><span style="color:#64748b;">ช่วงมีผลบังคับใช้:</span> <strong style="color:#0F294A;">${r.startEntry.effectiveRange}</strong> ถึง <strong style="color:#0F294A;">${r.finalEntry.effectiveRange}</strong></div>
+  </div>
+
+  <h3 style="font-size:11.5px;color:#0F294A;margin-bottom:2px;">ตารางแสดงลำดับการเลื่อนขั้นเงินเดือนรายห้วง (ทั้งหมด ${r.timeline.length} ห้วง)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>ลำดับ</th>
+        <th>ห้วงเงินเดือน</th>
+        <th>ช่วงมีผลบังคับใช้</th>
+        <th>รอบการปรับ</th>
+        <th>ระดับ</th>
+        <th>ขั้น</th>
+        <th>ขั้นเยียวยา</th>
+        <th style="text-align:right;">เงินเดือน (บาท)</th>
+        <th style="text-align:right;">เพิ่มจากห้วงก่อน</th>
+        <th style="text-align:right;">เพิ่มสะสม</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <div style="margin-top:6px;font-size:9.5px;color:#475569;">
+    <strong>เกณฑ์การคำนวณ:</strong> ปรับ 1 เม.ย. (+0.5 ขั้น) และ 1 ต.ค. (+1.0 ขั้น) นับเฉพาะรอบที่มีผลบังคับใช้ก่อนวันที่ออกจากราชการ
+  </div>
+</body>
+</html>`;
+        }
+
+        function printReport() {
+            if (!lastCalculationResult) return;
+            const r = lastCalculationResult;
+            const lvlObj = getLevelObj(state.levelCode);
+            const retireFullStr = formatThaiDate(state.retireDay, state.retireMonth, state.retireYearBE);
+            const retireShortStr = formatThaiDateShort(state.retireDay, state.retireMonth, state.retireYearBE);
+            const currSub = r.startEntry.subLabel ? ` (${r.startEntry.subLabel})` : '';
+            const finalSub = r.finalEntry.subLabel ? ` (${r.finalEntry.subLabel})` : '';
+            const sign = r.netGain >= 0 ? '+' : '';
+
+            // 1. Populate Print Header & 3 KPI Cards matching Live UI
+            const now = new Date();
+            const genDateEl = document.getElementById('print-generated-date');
+            if (genDateEl) {
+                genDateEl.textContent = `${now.getDate()} ${THAI_MONTHS_SHORT[now.getMonth() + 1]} ${now.getFullYear() + 543} เวลา ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
+            }
+
+            const ceilingBadgeHtml = r.reachedCeiling
+                ? `<span class="text-[8.5px] font-bold bg-amber-500 text-navy-950 px-1.5 py-0.5 rounded-full whitespace-nowrap">เต็มขั้นสูงสุดของระดับ</span>`
+                : '';
+
+            const printDetailsEl = document.getElementById('print-summary-details');
+            if (printDetailsEl) {
+                printDetailsEl.innerHTML = `
+                    <div id="print-kpi-cards" class="grid grid-cols-3 gap-2">
+                        <!-- Card 1: อัตราเงินเดือนปัจจุบัน -->
+                        <div class="bg-white rounded-xl p-2.5 border border-slate-300 flex flex-col justify-between relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-12 h-12 bg-slate-100 rounded-bl-full opacity-80"></div>
+                            <div class="relative">
+                                <div class="flex items-center gap-1 text-slate-500 text-[9px] font-bold uppercase tracking-wider mb-1">
+                                    <svg class="w-3 h-3 text-navy-800 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+                                    <span>อัตราเงินเดือนปัจจุบัน</span>
+                                </div>
+                                <div class="flex items-baseline gap-1">
+                                    <span class="text-xl font-display font-bold text-navy-900 leading-tight">${formatNumber(r.startEntry.salary)}</span>
+                                    <span class="text-[10px] font-semibold text-slate-500">บาท</span>
+                                </div>
+                                <div class="mt-0.5 text-[10px] text-slate-700 font-semibold">
+                                    ระดับ ${r.startEntry.levelCode} | ขั้น ${formatStepNumber(r.startEntry.step)}${currSub}
+                                </div>
+                            </div>
+                            <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[9px] text-slate-500">
+                                <span>ห้วงที่มีผลบังคับใช้:</span>
+                                <span class="font-bold text-navy-800">${r.startEntry.periodLabel}</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: ห้วงสุดท้ายก่อนออกจากราชการ -->
+                        <div class="bg-gradient-to-br from-navy-900 via-navy-900 to-navy-950 text-white rounded-xl p-2.5 border-2 border-gold-500 flex flex-col justify-between relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-14 h-14 bg-gold-500/15 rounded-bl-full"></div>
+                            <div class="relative">
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <div class="flex items-center gap-1 text-gold-400 text-[9px] font-bold uppercase tracking-wider">
+                                        <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+                                        <span>ห้วงสุดท้ายก่อนออกจากราชการ</span>
+                                    </div>
+                                    ${ceilingBadgeHtml}
+                                </div>
+                                <div class="flex items-baseline gap-1">
+                                    <span class="text-xl font-display font-bold text-gold-400 leading-tight">${formatNumber(r.finalEntry.salary)}</span>
+                                    <span class="text-[10px] font-semibold text-slate-300">บาท</span>
+                                </div>
+                                <div class="mt-0.5 text-[10px] text-slate-200 font-semibold">
+                                    ระดับ ${r.finalEntry.levelCode} | ขั้น ${formatStepNumber(r.finalEntry.step)}${finalSub}
+                                </div>
+                            </div>
+                            <div class="mt-2 pt-1.5 border-t border-white/15 flex flex-wrap items-center justify-between gap-1 text-[9px]">
+                                <div>
+                                    <span class="text-slate-300">ห้วงวันที่: </span>
+                                    <span class="font-bold text-white">${r.finalEntry.periodLabel}</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-300">ออกจากราชการ: </span>
+                                    <span class="font-bold text-gold-400">${retireShortStr}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: สรุปยอดปรับเพิ่มรวม -->
+                        <div class="bg-white rounded-xl p-2.5 border border-slate-300 flex flex-col justify-between relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-12 h-12 bg-emerald-50 rounded-bl-full opacity-85"></div>
+                            <div class="relative">
+                                <div class="flex items-center gap-1 text-slate-500 text-[9px] font-bold uppercase tracking-wider mb-1">
+                                    <svg class="w-3 h-3 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                                    <span>สรุปยอดปรับเพิ่มรวม</span>
+                                </div>
+                                <div class="flex flex-wrap items-baseline gap-1">
+                                    <span class="text-lg font-display font-bold text-emerald-700 leading-tight">${sign}${formatNumber(r.netGain)}</span>
+                                    <span class="text-[10px] font-semibold text-slate-600">บาท/เดือน</span>
+                                    <span class="ml-auto text-[9px] font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded-full">
+                                        ${sign}${r.pctGain.toFixed(2)}%
+                                    </span>
+                                </div>
+                                <div class="mt-0.5 text-[9.5px] font-semibold text-navy-900">
+                                    เลื่อนรวม <span class="font-bold text-blue-700">${r.promoCount}</span> ครั้ง (<span class="font-bold text-emerald-700">+${r.stepsGained.toFixed(1)} ขั้น</span>)
+                                </div>
+                            </div>
+                            <div class="mt-2 pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1 text-[8.5px]">
+                                <span class="bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-bold">
+                                    1 เม.ย.: ${r.aprCount} ครั้ง (+${r.aprSteps.toFixed(1)} ขั้น)
+                                </span>
+                                <span class="bg-indigo-50 text-indigo-800 border border-indigo-200 px-1.5 py-0.5 rounded font-bold">
+                                    1 ต.ค.: ${r.octCount} ครั้ง (+${r.octSteps.toFixed(1)} ขั้น)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[9.5px]">
+                        <div><span class="text-slate-500">ประเภท/ระดับ:</span> <strong class="text-navy-900">${lvlObj.name}</strong></div>
+                        <div><span class="text-slate-500">วันที่ออกจากราชการ:</span> <strong class="text-navy-900">${retireFullStr}</strong></div>
+                        <div><span class="text-slate-500">ช่วงมีผลบังคับใช้:</span> <strong class="text-navy-900">${r.startEntry.effectiveRange}</strong> ถึง <strong class="text-navy-900">${r.finalEntry.effectiveRange}</strong></div>
+                    </div>
+                `;
+            }
+
+            // 2. Trigger native print dialog, with automatic fallback modal if iframe sandbox blocks window.print()
+            let printTriggered = false;
+            const handleBeforePrint = () => {
+                printTriggered = true;
+            };
+            window.addEventListener('beforeprint', handleBeforePrint, { once: true });
+
+            try {
+                window.print();
+            } catch (err) {
+                printTriggered = false;
+            }
+
+            setTimeout(() => {
+                window.removeEventListener('beforeprint', handleBeforePrint);
+                if (!printTriggered) {
+                    const reportHtml = buildPrintableReportHTML();
+                    Swal.fire({
+                        title: 'รายงานผลการคำนวณฉบับสมบูรณ์ (ขนาด A4)',
+                        html: `
+                            <div class="text-left text-xs text-slate-600 mb-2">
+                                เบราว์เซอร์จำกัดการเปิดหน้าต่างพิมพ์โดยตรงในกรอบแสดงตัวอย่าง ท่านสามารถตรวจสอบรายงานขนาดกระดาษ A4 ด้านล่าง หรือดาวน์โหลดไฟล์รายงานเพื่อสั่งพิมพ์ / บันทึกเป็น PDF ได้ทันที
+                            </div>
+                            <iframe id="swal-print-preview-frame" class="w-full h-96 border border-slate-300 rounded-xl bg-white"></iframe>
+                        `,
+                        width: '56rem',
+                        didOpen: () => {
+                            const frame = document.getElementById('swal-print-preview-frame');
+                            if (frame) {
+                                frame.srcdoc = reportHtml;
+                            }
+                        },
+                        showCancelButton: true,
+                        confirmButtonText: 'ดาวน์โหลดไฟล์รายงาน (.html) เพื่อสั่งพิมพ์',
+                        cancelButtonText: 'ปิดหน้าต่าง',
+                        confirmButtonColor: '#0F294A'
+                    }).then(res => {
+                        if (res.isConfirmed) {
+                            const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `รายงานคำนวณเงินเดือน_${state.levelCode}_ขั้น${formatStepNumber(state.currentStep)}.html`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                        }
+                    });
+                }
+            }, 450);
+        }
+
+        // =========================================================================
+        // 5. FULL 117-STEP REFERENCE TABLE RENDERER
+        // =========================================================================
+        function renderReferenceTable() {
+            const thead = document.getElementById('ref-thead');
+            const tbody = document.getElementById('ref-tbody');
+            const filterCode = document.getElementById('ref-level-filter').value;
+            const searchQuery = document.getElementById('ref-search-input').value.replace(/,/g, '').trim();
+
+            const activeLevels = filterCode === 'ALL'
+                ? LEVELS
+                : LEVELS.filter(l => l.code === filterCode);
+
+            let headHtml = `<tr>
+                <th class="py-3 px-3 text-center bg-navy-950 sticky left-0 z-30 border-r border-navy-800">ขั้น</th>`;
+            activeLevels.forEach(lvl => {
+                if (lvl.subIdx !== null) {
+                    headHtml += `<th class="py-3 px-2 text-center bg-navy-800/90 text-gold-400 border-l border-navy-700 text-xs">ขั้นเยียวยา<br>(${lvl.code})</th>`;
+                }
+                headHtml += `<th class="py-3 px-3 text-right border-l border-navy-800">${lvl.code}</th>`;
+            });
+            headHtml += `</tr>`;
+            thead.innerHTML = headHtml;
+
+            const bodyRows = [];
+            for (const row of RAW_SALARY_TABLE) {
+                const stepStr = formatStepNumber(row[0]);
+                const hasAnyValueInFilter = activeLevels.some(lvl => row[lvl.salaryIdx] !== null && row[lvl.salaryIdx] !== undefined);
+                if (!hasAnyValueInFilter) continue;
+
+                if (searchQuery !== '') {
+                    const stepMatch = stepStr.includes(searchQuery) || String(row[0]).includes(searchQuery);
+                    const salMatch = activeLevels.some(lvl => {
+                        const val = row[lvl.salaryIdx];
+                        return val !== null && val !== undefined && String(val).includes(searchQuery);
+                    });
+                    if (!stepMatch && !salMatch) continue;
+                }
+
+                let trHtml = `<tr class="hover:bg-amber-50/60 transition-colors">
+                    <td class="py-2 px-3 text-center font-bold text-navy-900 bg-slate-100 sticky left-0 z-10 border-r border-slate-200">${stepStr}</td>`;
+
+                activeLevels.forEach(lvl => {
+                    if (lvl.subIdx !== null) {
+                        const subVal = row[lvl.subIdx];
+                        const displaySub = (typeof subVal === 'number' && !isNaN(subVal)) ? subVal : '';
+                        trHtml += `<td class="py-2 px-2 text-center text-xs font-semibold text-amber-700 bg-slate-50/70 border-l border-slate-200">${displaySub}</td>`;
+                    }
+                    const sal = row[lvl.salaryIdx];
+                    const isHighlighted = searchQuery !== '' && sal !== null && String(sal).includes(searchQuery);
+                    trHtml += `<td class="py-2 px-3 text-right font-medium border-l border-slate-200 ${isHighlighted ? 'bg-amber-200 font-bold text-navy-950' : 'text-slate-800'}">${sal !== null && sal !== undefined ? formatNumber(sal) : '-'}</td>`;
+                });
+
+                trHtml += `</tr>`;
+                bodyRows.push(trHtml);
+            }
+
+            if (bodyRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="26" class="py-8 text-center text-slate-500">ไม่พบข้อมูลที่ตรงกับคำค้นหา "${searchQuery}"</td></tr>`;
+            } else {
+                tbody.innerHTML = bodyRows.join('');
+            }
+        }
+
+        window.onload = function() {
+            try {
+                initApp();
+            } catch (err) {
+                console.error('Initialization error:', err);
+            }
+        };
+    </script>
+</body>
+</html>
